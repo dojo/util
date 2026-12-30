@@ -55,6 +55,10 @@
 				return text.match(/[^\s]*/)[0];
 			}
 		},
+		trimSlash = function(text){
+			// the loader appends "/" and the rest of the module id, and "//" would start a host name
+			return text && text.replace(/\/$/, "");
+		},
 		packages= [];
 
 		qstr = window.location.search.substr(1);
@@ -62,9 +66,13 @@
 	if(qstr.length){
 		for(var qparts = qstr.split("&"), x = 0; x < qparts.length; x++){
 			var tp = qparts[x].split("="), name=tp[0], value=(tp[1]||"").replace(/[<>"':\(\)]/g, ""); // replace() to avoid XSS attack
-			//Avoid URLs that use the same protocol but on other domains, for security reasons.
-			if (value.indexOf("//") === 0 || value.indexOf("\\\\") === 0) {
-				throw "Insupported URL";
+			if(name == "testModule"){
+				value = value.replace(/\./g, "/");
+			}
+			// Avoid URLs on other hosts, for security reasons. Browsers treat a backslash like a slash, and most
+			// params are a list, so check the whole value and not only how it starts.
+			if(/\\|\/\//.test(value)){
+				throw "Unsupported URL";
 			}
 			switch(name){
 				// Note:
@@ -83,7 +91,7 @@
 					break;
 
 				case "testModule":
-					test= trim(value.replace(/\./g, "/").split(","));
+					test= trim(value.split(","));
 					break;
 
 				// registerModulePath is deprecated; use "paths"
@@ -91,7 +99,7 @@
 				case "paths":
 					for(var path, modules = value.split(";"), i= 0; i<modules.length; i++){
 						path= modules[i].split(",");
-						paths[trim(path[0])]= trim(path[1]);
+						paths[trim(path[0])]= trimSlash(trim(path[1]));
 					}
 					break;
 
@@ -115,7 +123,7 @@
 						var parts = packagesRaw[i].split(',');
 						packages.push({
 							name: parts[0],
-							location: parts[1]
+							location: trimSlash(parts[1])
 						});
 					}
 
