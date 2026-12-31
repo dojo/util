@@ -253,6 +253,11 @@ function _amd_unwrap($text, $namespace, $file_name) {
 
 function dojo_get_contents($namespace, $file_name) {
 
+	// preview.php and dumpObj.php pass names from the request, so only read files below a module's directory
+	if (!in_array($namespace, _dojo_get_namespaces(), TRUE) || in_array('..', preg_split('%[/\\\\]%', $file_name), TRUE)) {
+		return array('#debug' => array("Not a file of a known module"));
+	}
+
 	if (function_exists($namespace . '_code_location')) {
 		$location = _dojo_ensure_directory(call_user_func($namespace . '_code_location'));
 	}
